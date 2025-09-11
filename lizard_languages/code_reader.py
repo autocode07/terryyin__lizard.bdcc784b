@@ -91,46 +91,33 @@ class CodeReader(object):
 
     @staticmethod
     def generate_tokens(source_code, addition=''):
-        def _generate_tokens(source_code, addition):
-            # DO NOT put any sub groups in the regex. Good for performance
-            _until_end = r"(?:\\\n|[^\n])*"
-            combined_symbols = ["||", "&&", "===", "!==", "==", "!=", "<=",
-                                ">=",
-                                "++", "--", '+=', '-=',
-                                '*=', '/=', '^=', '&=', '|=', "..."]
-            token_pattern = re.compile(
-                r"(?:" +
-                r"/\*.*?\*/" +
-                addition +
-                r"|\w+" +
-                r"|\"(?:\\.|[^\"\\])*\"" +
-                r"|\'(?:\\.|[^\'\\])*?\'" +
-                r"|//" + _until_end +
-                r"|\#" +
-                r"|:=|::|\*\*" +
-                r"|" + r"|".join(re.escape(s) for s in combined_symbols) +
-                r"|\\\n" +
-                r"|\n" +
-                r"|[^\S\n]+" +
-                r"|.)", re.M | re.S)
-            macro = ""
-            for match in token_pattern.finditer(source_code):
-                token = match.group(0)
-                if macro:
-                    if "\\\n" in token or "\n" not in token:
-                        macro += token
-                    else:
-                        yield macro
-                        yield token
-                        macro = ""
-                elif token == "#":
-                    macro = token
-                else:
-                    yield token
-            if macro:
-                yield macro
-
-        return [t for t in _generate_tokens(source_code, addition)]
+        """TODO: Implement this function"""
+        # Combine source code with addition
+        full_code = source_code + addition
+    
+        # Token pattern that matches:
+        # - Multi-character operators (<=, >=, ==, !=, &&, ||, ++, --, /*, */, //, etc.)
+        # - String literals (single and double quoted)
+        # - Numbers (integers and floats)
+        # - Identifiers and keywords
+        # - Single character operators and punctuation
+        # - Whitespace (to be filtered out)
+        token_pattern = re.compile(r'''
+            <=|>=|==|!=|&&|\|\||[+]{2}|[-]{2}|[/][*]|[*][/]|[/]{2}|  # Multi-char operators
+            "[^"]*"|'[^']*'|                                          # String literals
+            \b\d+\.?\d*\b|                                           # Numbers
+            \b[a-zA-Z_][a-zA-Z0-9_]*\b|                              # Identifiers/keywords
+            [{}()\[\];,+\-*/=<>!&|?:.]|                              # Single char operators/punctuation
+            \s+                                                      # Whitespace
+        ''', re.VERBOSE)
+    
+        # Find all tokens
+        tokens = token_pattern.findall(full_code)
+    
+        # Filter out whitespace tokens and yield the rest
+        for token in tokens:
+            if not token.isspace():
+                yield token
 
     def __call__(self, tokens, reader):
         self.context = reader.context
