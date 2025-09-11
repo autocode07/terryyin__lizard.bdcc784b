@@ -14,9 +14,6 @@ class PythonIndents(object):  # pylint: disable=R0902
         self.context = context
 
     def set_nesting(self, spaces):
-        while self.indents[-1] > spaces:
-            self.indents.pop()
-            self.context.pop_nesting()
         if self.indents[-1] < spaces:
             self.indents.append(spaces)
             self.context.add_bare_nesting()
