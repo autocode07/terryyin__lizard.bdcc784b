@@ -53,7 +53,7 @@ class PythonReader(CodeReader, ScriptLanguageMixIn):
                         current_leading_spaces += count_spaces(token)
                     else:
                         if not token.startswith('#'):
-                            indents.set_nesting(current_leading_spaces)
+                            indents.set_nesting(current_leading_spaces, token)
                         reading_leading_space = False
             else:
                 reading_leading_space = True
