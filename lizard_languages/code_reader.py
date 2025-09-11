@@ -45,14 +45,20 @@ class CodeStateMachine(object):
 
     @staticmethod
     def read_inside_brackets_then(brs, end_state=None):
+        """TODO: Implement this function"""
         def decorator(func):
-            def read_until_matching_brackets(self, token):
-                self.br_count += {brs[0]: 1, brs[1]: -1}.get(token, 0)
-                if self.br_count == 0 and end_state is not None:
-                    self.next(getattr(self, end_state))
-                if self.br_count == 0 or end_state is not None:
-                    func(self, token)
-            return read_until_matching_brackets
+            def read_inside_brackets_token(self, token):
+                if token in brs:
+                    if brs.index(token) % 2 == 0:  # opening bracket
+                        self.br_count += 1
+                    else:  # closing bracket
+                        self.br_count -= 1
+                        if self.br_count == 0:
+                            if end_state:
+                                self.next(end_state)
+                            return func(self, token)
+                return False
+            return read_inside_brackets_token
         return decorator
 
     @staticmethod
