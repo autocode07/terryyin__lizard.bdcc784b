@@ -73,22 +73,22 @@ class CppRValueRefStates(CodeStateMachine):
 
 
 class CLikeNestingStackStates(CodeStateMachine):
-    # pylint: disable=R0903
 
     def _state_global(self, token):
-        if token in ("struct", "class", "namespace"):
-            self._state = self._read_namespace
-        elif token == "{":
-            self.context.add_bare_nesting()
-        elif token == '}':
-            self.context.pop_nesting()
+        """TODO: Implement this function"""
+        if token in ('namespace', 'class', 'struct', 'union'):
+            self.next(self._read_namespace)
 
     @CodeStateMachine.read_until_then('({;')
     def _read_namespace(self, token, saved):
-        self._state = self._state_global
-        if token == "{":
-            self.context.add_namespace(''.join(itertools.takewhile(
-                lambda x: x not in [":", "final"], saved)))
+        """TODO: Implement this function"""
+        if token == '(':
+            self.next(self._state_global)
+        elif token == ';':
+            self.next(self._state_global)
+        elif token == '{':
+            self.context.start_new_namespace(' '.join(saved))
+            self.next(self._state_global)
 
 
 # pylint: disable=R0903
