@@ -256,22 +256,13 @@ class FunctionInfo(Nesting):  # pylint: disable=R0902
                         " %(name)s@%(start_line)s-%(end_line)s@%(filename)s"
                         % self.__dict__)
 
-    parameter_count = property(lambda self: len(self.parameters))
+    parameter_count = property(lambda self: len(self.full_parameters))
 
-    def add_to_function_name(self, app):
-        self.name += app
-        self.long_name += app
-
-    def add_to_long_name(self, app):
-        self.long_name += app
-
-    def add_parameter(self, token):
-        self.add_to_long_name(" " + token)
-
-        if not self.parameters or token == ",":
-            self.parameters.append(token)
-        else:
-            self.parameters[-1] = token
+    @property
+    def parameters(self):
+        matches = [re.search(r'(\w+)(\s=.*)?$', f)
+                   for f in self.full_parameters]
+        return [m.group(1) for m in matches if m]
 
 
 class FileInformation(object):  # pylint: disable=R0903
