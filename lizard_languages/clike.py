@@ -23,13 +23,6 @@ class CLikeReader(CodeReader, CCppCommentsMixin):
     language_names = ['cpp', 'c']
     macro_pattern = re.compile(r"#\s*(\w+)\s*(.*)", re.M | re.S)
 
-    def __init__(self, context):
-        super(CLikeReader, self).__init__(context)
-        self.parallel_states = (
-                CLikeNestingStackStates(context),
-                CLikeStates(context),
-                CppRValueRefStates(context))
-
     def preprocess(self, tokens):
         tilde = False
         for token in tokens:
