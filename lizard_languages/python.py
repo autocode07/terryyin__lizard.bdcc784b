@@ -46,20 +46,6 @@ class PythonReader(CodeReader, ScriptLanguageMixIn):
         indents = PythonIndents(self.context)
         current_leading_spaces = 0
         reading_leading_space = True
-        for token in tokens:
-            if token != '\n':
-                if reading_leading_space:
-                    if token.isspace():
-                        current_leading_spaces += count_spaces(token)
-                    else:
-                        if not token.startswith('#'):
-                            indents.set_nesting(current_leading_spaces)
-                        reading_leading_space = False
-            else:
-                reading_leading_space = True
-                current_leading_spaces = 0
-            if not token.isspace() or token == '\n':
-                yield token
         indents.reset()
 
 
