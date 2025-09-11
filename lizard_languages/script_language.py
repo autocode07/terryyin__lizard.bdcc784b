@@ -14,7 +14,26 @@ class ScriptLanguageMixIn(object):
 
     @staticmethod
     def generate_common_tokens(source_code, addition):
-        _until_end = r"(?:\\\n|[^\n])*"
-        return CodeReader.generate_tokens(
-            source_code,
-            r"|\#" + _until_end + addition)
+        """TODO: Implement this function"""
+        import re
+    
+        if not source_code:
+            return addition if addition else []
+    
+        # Split source code into tokens using regex to handle various delimiters
+        # This pattern splits on whitespace and common programming language delimiters
+        # while preserving the delimiters as separate tokens
+        token_pattern = r'(\s+|[(){}\[\];,.:=+\-*/&|<>!%^~]|\'[^\']*\'|"[^"]*"|\w+)'
+        raw_tokens = re.findall(token_pattern, source_code)
+    
+        # Filter out whitespace tokens and empty strings
+        tokens = [token.strip() for token in raw_tokens if token.strip()]
+    
+        # Add any additional tokens
+        if addition:
+            if isinstance(addition, list):
+                tokens.extend(addition)
+            else:
+                tokens.append(addition)
+    
+        return tokens
