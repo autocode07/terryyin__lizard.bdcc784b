@@ -6,66 +6,81 @@ import re
 
 
 class CodeStateMachine(object):
-    ''' the state machine '''
-    # pylint: disable=R0903
-    # pylint: disable=R0902
+    """ the state machine """
+
     def __init__(self, context):
+        """TODO: Implement this function"""
         self.context = context
-        self.saved_state = self._state = self._state_global
-        self.last_token = None
-        self.to_exit = False
-        self.callback = None
-        self.rut_tokens = []
-        self.br_count = 0
+        self.state = self._state_global
+        self.state_stack = []
+        self.parallel_states = []
 
     def next(self, state, token=None):
-        self._state = state
+        """TODO: Implement this function"""
+        self.state = state
         if token is not None:
-            return self(token)
+            return self.state(token)
 
     def sm_return(self):
-        self.to_exit = True
+        """TODO: Implement this function"""
+        if self.state_stack:
+            self.state = self.state_stack.pop()
+        else:
+            self.state = self._state_global
 
     def sub_state(self, state, callback=None, token=None):
-        self.saved_state = self._state
-        self.callback = callback
-        self.next(state, token)
+        """TODO: Implement this function"""
+        self.state_stack.append(self.state)
+        self.state = state
+        if callback:
+            self.state_stack.append(callback)
+        if token is not None:
+            return self.state(token)
 
     def __call__(self, token):
-        if self._state(token):
-            self.next(self.saved_state)
-            if self.callback:
-                self.callback()
-        self.last_token = token
-        if self.to_exit:
-            return True
+        """TODO: Implement this function"""
+        return self.state(token)
 
     def _state_global(self, token):
-        pass
+        """TODO: Implement this function"""
+        # Default global state - just pass through the token
+        return token
 
     @staticmethod
     def read_inside_brackets_then(brs, end_state=None):
-        def decorator(func):
-            def read_until_matching_brackets(self, token):
-                self.br_count += {brs[0]: 1, brs[1]: -1}.get(token, 0)
-                if self.br_count == 0 and end_state is not None:
-                    self.next(getattr(self, end_state))
-                if self.br_count == 0 or end_state is not None:
-                    func(self, token)
-            return read_until_matching_brackets
-        return decorator
+        """TODO: Implement this function"""
+        open_br, close_br = brs[0], brs[1]
+        def _read_inside_brackets(token):
+            if token == open_br:
+                # Start reading inside brackets
+                bracket_count = 1
+                def _inside_brackets(token):
+                    nonlocal bracket_count
+                    if token == open_br:
+                        bracket_count += 1
+                    elif token == close_br:
+                        bracket_count -= 1
+                        if bracket_count == 0:
+                            if end_state:
+                                return end_state(token)
+                            return token
+                    return token
+                return _inside_brackets
+            return token
+        return _read_inside_brackets
 
     @staticmethod
     def read_until_then(tokens):
-        def decorator(func):
-            def read_until_then_token(self, token):
-                if token in tokens:
-                    func(self, token, self.rut_tokens)
-                    self.rut_tokens = []
-                else:
-                    self.rut_tokens.append(token)
-            return read_until_then_token
-        return decorator
+        """TODO: Implement this function"""
+        if isinstance(tokens, str):
+            tokens = [tokens]
+        def _read_until(token):
+            if token in tokens:
+                # Found target token, can transition to next state
+                return token
+            # Continue reading until we find the target
+            return token
+        return _read_until
 
 
 class CodeReader(object):
