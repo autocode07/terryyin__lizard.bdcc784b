@@ -46,13 +46,23 @@ class CodeStateMachine(object):
     @staticmethod
     def read_inside_brackets_then(brs, end_state=None):
         def decorator(func):
-            def read_until_matching_brackets(self, token):
-                self.br_count += {brs[0]: 1, brs[1]: -1}.get(token, 0)
-                if self.br_count == 0 and end_state is not None:
-                    self.next(getattr(self, end_state))
-                if self.br_count == 0 or end_state is not None:
-                    func(self, token)
-            return read_until_matching_brackets
+            def read_inside_brackets_then_token(self, token):
+                # Check if token is an opening bracket
+                if token in brs:
+                    self.br_count += 1
+                # Check if token is a closing bracket (assume matching pairs)
+                elif self.br_count > 0:
+                    # Simple bracket matching - could be made more sophisticated
+                    closing_brackets = {'(': ')', '[': ']', '{': '}', '<': '>'}
+                    if token in closing_brackets.values():
+                        self.br_count -= 1
+                        if self.br_count == 0:
+                            func(self, token)
+                            if end_state:
+                                self.next(end_state)
+                            return True
+                return False
+            return read_inside_brackets_then_token
         return decorator
 
     @staticmethod
