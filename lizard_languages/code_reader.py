@@ -6,66 +6,81 @@ import re
 
 
 class CodeStateMachine(object):
-    ''' the state machine '''
-    # pylint: disable=R0903
-    # pylint: disable=R0902
+    """ the state machine """
+
     def __init__(self, context):
+        """TODO: Implement this function"""
         self.context = context
-        self.saved_state = self._state = self._state_global
-        self.last_token = None
-        self.to_exit = False
-        self.callback = None
-        self.rut_tokens = []
-        self.br_count = 0
+        self.state = self._state_global
+        self.state_stack = []
+        self.parallel_states = []
 
     def next(self, state, token=None):
-        self._state = state
+        """TODO: Implement this function"""
+        self.state = state
         if token is not None:
-            return self(token)
+            return self.state(token)
 
     def sm_return(self):
-        self.to_exit = True
+        """TODO: Implement this function"""
+        if self.state_stack:
+            self.state = self.state_stack.pop()
+        else:
+            self.state = self._state_global
 
     def sub_state(self, state, callback=None, token=None):
-        self.saved_state = self._state
-        self.callback = callback
-        self.next(state, token)
+        """TODO: Implement this function"""
+        self.state_stack.append(self.state)
+        self.state = state
+        if callback:
+            self.state_stack.append(callback)
+        if token is not None:
+            return self.state(token)
 
     def __call__(self, token):
-        if self._state(token):
-            self.next(self.saved_state)
-            if self.callback:
-                self.callback()
-        self.last_token = token
-        if self.to_exit:
-            return True
+        """TODO: Implement this function"""
+        return self.state(token)
 
     def _state_global(self, token):
-        pass
+        """TODO: Implement this function"""
+        # Default global state - just pass through the token
+        return token
 
     @staticmethod
     def read_inside_brackets_then(brs, end_state=None):
-        def decorator(func):
-            def read_until_matching_brackets(self, token):
-                self.br_count += {brs[0]: 1, brs[1]: -1}.get(token, 0)
-                if self.br_count == 0 and end_state is not None:
-                    self.next(getattr(self, end_state))
-                if self.br_count == 0 or end_state is not None:
-                    func(self, token)
-            return read_until_matching_brackets
-        return decorator
+        """TODO: Implement this function"""
+        open_br, close_br = brs[0], brs[1]
+        def _read_inside_brackets(token):
+            if token == open_br:
+                # Start reading inside brackets
+                bracket_count = 1
+                def _inside_brackets(token):
+                    nonlocal bracket_count
+                    if token == open_br:
+                        bracket_count += 1
+                    elif token == close_br:
+                        bracket_count -= 1
+                        if bracket_count == 0:
+                            if end_state:
+                                return end_state(token)
+                            return token
+                    return token
+                return _inside_brackets
+            return token
+        return _read_inside_brackets
 
     @staticmethod
     def read_until_then(tokens):
-        def decorator(func):
-            def read_until_then_token(self, token):
-                if token in tokens:
-                    func(self, token, self.rut_tokens)
-                    self.rut_tokens = []
-                else:
-                    self.rut_tokens.append(token)
-            return read_until_then_token
-        return decorator
+        """TODO: Implement this function"""
+        if isinstance(tokens, str):
+            tokens = [tokens]
+        def _read_until(token):
+            if token in tokens:
+                # Found target token, can transition to next state
+                return token
+            # Continue reading until we find the target
+            return token
+        return _read_until
 
 
 class CodeReader(object):
@@ -91,46 +106,33 @@ class CodeReader(object):
 
     @staticmethod
     def generate_tokens(source_code, addition=''):
-        def _generate_tokens(source_code, addition):
-            # DO NOT put any sub groups in the regex. Good for performance
-            _until_end = r"(?:\\\n|[^\n])*"
-            combined_symbols = ["||", "&&", "===", "!==", "==", "!=", "<=",
-                                ">=",
-                                "++", "--", '+=', '-=',
-                                '*=', '/=', '^=', '&=', '|=', "..."]
-            token_pattern = re.compile(
-                r"(?:" +
-                r"/\*.*?\*/" +
-                addition +
-                r"|\w+" +
-                r"|\"(?:\\.|[^\"\\])*\"" +
-                r"|\'(?:\\.|[^\'\\])*?\'" +
-                r"|//" + _until_end +
-                r"|\#" +
-                r"|:=|::|\*\*" +
-                r"|" + r"|".join(re.escape(s) for s in combined_symbols) +
-                r"|\\\n" +
-                r"|\n" +
-                r"|[^\S\n]+" +
-                r"|.)", re.M | re.S)
-            macro = ""
-            for match in token_pattern.finditer(source_code):
-                token = match.group(0)
-                if macro:
-                    if "\\\n" in token or "\n" not in token:
-                        macro += token
-                    else:
-                        yield macro
-                        yield token
-                        macro = ""
-                elif token == "#":
-                    macro = token
-                else:
-                    yield token
-            if macro:
-                yield macro
-
-        return [t for t in _generate_tokens(source_code, addition)]
+        """TODO: Implement this function"""
+        # Combine source code with addition
+        full_code = source_code + addition
+    
+        # Token pattern that matches:
+        # - Multi-character operators (<=, >=, ==, !=, &&, ||, ++, --, /*, */, //, etc.)
+        # - String literals (single and double quoted)
+        # - Numbers (integers and floats)
+        # - Identifiers and keywords
+        # - Single character operators and punctuation
+        # - Whitespace (to be filtered out)
+        token_pattern = re.compile(r'''
+            <=|>=|==|!=|&&|\|\||[+]{2}|[-]{2}|[/][*]|[*][/]|[/]{2}|  # Multi-char operators
+            "[^"]*"|'[^']*'|                                          # String literals
+            \b\d+\.?\d*\b|                                           # Numbers
+            \b[a-zA-Z_][a-zA-Z0-9_]*\b|                              # Identifiers/keywords
+            [{}()\[\];,+\-*/=<>!&|?:.]|                              # Single char operators/punctuation
+            \s+                                                      # Whitespace
+        ''', re.VERBOSE)
+    
+        # Find all tokens
+        tokens = token_pattern.findall(full_code)
+    
+        # Filter out whitespace tokens and yield the rest
+        for token in tokens:
+            if not token.isspace():
+                yield token
 
     def __call__(self, tokens, reader):
         self.context = reader.context
