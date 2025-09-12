@@ -16,7 +16,7 @@ from lizard_ext.lizardnd import patch_append_method
 DEFAULT_NS_THRESHOLD = 3
 
 
-class LizardExtension(object):  # pylint: disable=R0903
+class LizardExtension():  # pylint: disable=R0903
 
     FUNCTION_CAPTION = ["  NS  "]
     FUNCTION_INFO_PART = ["max_nested_structures"]
